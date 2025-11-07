@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>태양광 발전량 계산기</title>
+<style>
+body {
+font-family: 'Pretendard', 'Noto Sans KR', sans-serif;
+background: #f6f9fc;
+margin: 0;
+display: flex;
+justify-content: center;
+align-items: center;
+height: 100vh;
+}
+.container {
+width: 480px;
+background: #fff;
+padding: 30px 40px;
+border-radius: 14px;
+box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+}
+h2 {
+text-align: center;
+color: #1d3557;
+margin-bottom: 25px;
+}
+label {
+display: block;
+margin: 12px 0 6px;
+font-weight: 600;
+color: #333;
+}
+.checkbox-group label {
+display: flex;
+align-items: center;
+gap: 10px;
+margin-bottom: 8px;
+cursor: pointer;
+}
+.checkbox-group input {
+accent-color: #0078d7;
+}
+#selectedArea {
+background: #f1f6ff;
+padding: 12px;
+border-radius: 8px;
+color: #1d3557;
+font-weight: 500;
+margin: 10px 0 15px;
+}
+.panel-size {
+display: flex;
+align-items: center;
+gap: 8px;
+}
+.panel-size input {
+width: 45%;
+padding: 10px;
+border: 1px solid #ccc;
+border-radius: 6px;
+text-align: center;
+font-size: 15px;
+}
+.panel-size span {
+font-weight: bold;
+color: #555;
+}
+input[type="number"] {
+width: 100%;
+padding: 10px;
+border: 1px solid #ccc;
+border-radius: 6px;
+font-size: 15px;
+}
+button {
+width: 100%;
+background: #0078d7;
+color: white;
+font-weight: 600;
+border: none;
+border-radius: 8px;
+padding: 12px;
+margin-top: 15px;
+cursor: pointer;
+transition: background 0.25s ease;
+}
+button:hover {
+background: #005fa3;
+}
+#result {
+margin-top: 20px;
+background: #f0f6ff;
+padding: 15px;
+border-radius: 8px;
+color: #333;
+line-height: 1.6;
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h2>태양광 발전량 계산기</h2>
+
+<div class="checkbox-group">
+<label><input type="checkbox" name="site" value="산업단지"> 산업단지</label>
+<label><input type="checkbox" name="site" value="주차장"> 주차장</label>
+<label><input type="checkbox" name="site" value="철도 유휴부지"> 철도 유휴부지</label>
+</div>
+
+<div id="selectedArea">선택된 부지 없음</div>
+
+<label>패널 크기 (mm)</label>
+<div class="panel-size">
+<input type="number" id="panelWidth" placeholder="가로(mm)">
+<span>×</span>
+<input type="number" id="panelHeight" placeholder="세로(mm)">
+</div>
+
+<label for="power">모듈 최대 출력 (W)</label>
+<input type="number" id="power" placeholder="예: 600" min="1">
+
+<button onclick="updateAndCalculate()">계산하기</button>
+
+<div id="result">부지 선택 후 패널 크기와 출력을 입력한 뒤 ‘계산하기’를 눌러주세요.</div>
+</div>
+
+<script>
+// ✅ 부지 데이터
+const siteData = {
+"산업단지": { area: 7718419, irradiance: 1175.3405 },
+"주차장": { area: 241197,  irradiance: 1074.8027 },
+"철도 유휴부지": { area: 72040,   irradiance: 1150.0 }
+};
+
+function updateAndCalculate() {
+const checked = Array.from(document.querySelectorAll('input[name="site"]:checked'));
+const width = parseFloat(document.getElementById("panelWidth").value);
+const height = parseFloat(document.getElementById("panelHeight").value);
+const power = parseFloat(document.getElementById("power").value);
+
+// 선택된 부지 표시 (면적 삭제)
+const areaBox = document.getElementById("selectedArea");
+if (checked.length === 0) {
+areaBox.textContent = "선택된 부지 없음";
+} else {
+areaBox.textContent = `선택된 부지: ${checked.map(cb => cb.value).join(", ")}`;
+}
+
+// 유효성 검사
+if (checked.length === 0 || !width || !height || !power) {
+document.getElementById("result").innerHTML = "<b>⚠️ 부지, 패널 크기, 출력 모두 입력하세요.</b>";
+return;
+}
+
+// 계산
+const panelArea = (width / 1000) * (height / 1000);
+let out = `<b>패널 크기:</b> ${width}mm × ${height}mm (${panelArea.toFixed(3)}㎡)<br>              <b>모듈 출력:</b> ${power}W<br><hr>`;
+
+checked.forEach(cb => {
+const { area, irradiance } = siteData[cb.value];
+const moduleCount = Math.floor(area / panelArea);
+const totalKW = (moduleCount * power / 1000).toFixed(1);
+const annualEnergy = (totalKW * irradiance).toFixed(0);
+out += `<b>${cb.value}</b><br>             • 설치 가능 모듈 수: ${moduleCount.toLocaleString()}개<br>             • 발전 용량: ${totalKW} kW<br>             • 예상 연간 발전량: ${annualEnergy.toLocaleString()} kWh<br><br>`;
+});
+
+document.getElementById("result").innerHTML = out;
+}
+</script>
+</body>
+</html>
